@@ -23,8 +23,8 @@ def partition_tree(X, metric="correlation"):
     D = scipy.spatial.distance.pdist(X_full_rank.fillna(X_full_rank.mean()).T, metric=metric)
     return scipy.cluster.hierarchy.complete(D)
 
-
-def partition_tree_shuffle(indexes, index_mask, partition_tree):
+#! seed is a customized args
+def partition_tree_shuffle(indexes, index_mask, partition_tree, seed=None):
     """Randomly shuffle the indexes in a way that is consistent with the given partition tree.
 
     Parameters
@@ -39,11 +39,11 @@ def partition_tree_shuffle(indexes, index_mask, partition_tree):
     """
     M = len(index_mask)
     # switch = np.random.randn(M) < 0
-    _pt_shuffle_rec(partition_tree.shape[0] - 1, indexes, index_mask, partition_tree, M, 0)
+    _pt_shuffle_rec(partition_tree.shape[0] - 1, indexes, index_mask, partition_tree, M, 0, seed)
 
-
+#! seed is a customized args
 @njit
-def _pt_shuffle_rec(i, indexes, index_mask, partition_tree, M, pos):
+def _pt_shuffle_rec(i, indexes, index_mask, partition_tree, M, pos, seed=None):
     if i < 0:
         # see if we should include this index in the ordering
         if index_mask[i + M]:
@@ -53,12 +53,17 @@ def _pt_shuffle_rec(i, indexes, index_mask, partition_tree, M, pos):
             return pos
     left = int(partition_tree[i, 0] - M)
     right = int(partition_tree[i, 1] - M)
+    #! Start of edit
+    if seed:
+        np.random.seed(seed)
+        seed += 1
+    #! End of edit
     if np.random.randn() < 0:
-        pos = _pt_shuffle_rec(left, indexes, index_mask, partition_tree, M, pos)
-        pos = _pt_shuffle_rec(right, indexes, index_mask, partition_tree, M, pos)
+        pos = _pt_shuffle_rec(left, indexes, index_mask, partition_tree, M, pos, seed)
+        pos = _pt_shuffle_rec(right, indexes, index_mask, partition_tree, M, pos, seed)
     else:
-        pos = _pt_shuffle_rec(right, indexes, index_mask, partition_tree, M, pos)
-        pos = _pt_shuffle_rec(left, indexes, index_mask, partition_tree, M, pos)
+        pos = _pt_shuffle_rec(right, indexes, index_mask, partition_tree, M, pos, seed)
+        pos = _pt_shuffle_rec(left, indexes, index_mask, partition_tree, M, pos, seed)
     return pos
 
 

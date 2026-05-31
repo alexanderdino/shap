@@ -140,12 +140,14 @@ class PermutationExplainer(Explainer):
         history_pos = 0
         main_effect_values = None
         if len(inds) > 0:
-            for _ in range(npermutations):
+            #! nperm used for seeding, previously _
+            for nperm in range(npermutations):
                 # shuffle the indexes so we get a random permutation ordering
                 if row_clustering is not None:
                     # [TODO] This is shuffle does not work when inds is not a complete set of integers from 0 to M TODO: still true?
                     # assert len(inds) == len(fm), "Need to support partition shuffle when not all the inds vary!!"
-                    partition_tree_shuffle(inds, inds_mask, row_clustering)
+                    #! seed is custom args
+                    partition_tree_shuffle(inds, inds_mask, row_clustering, seed=nperm+1)
                 else:
                     np.random.shuffle(inds)
 
